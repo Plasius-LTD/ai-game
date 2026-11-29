@@ -99,6 +99,6 @@
     "minimatch": "^11.0.9"
   },
   "dependencies": {
-    "@plasius/training": "^1.0.9"
+    "@plasius/training": "^1.0.10"
   }
 }
