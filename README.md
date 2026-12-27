@@ -1,5 +1,13 @@
 # @plasius/ai-game
 
+The optional actor service entry is being implemented under
+[ADR0022](docs/adrs/adr-0022-actor-service-proposal-boundary.md) and
+[TDR0001](docs/tdrs/tdr-0001-actor-service-port-qualification.md). It will compose
+released actor ports and knowledge/plan helpers, with no actor or world writes.
+Model/voice selection, secrets, current authority and stored rollout stay with
+the host. The existing root API remains unchanged; the new entry is not yet
+available in a released version.
+
 [![npm version](https://img.shields.io/npm/v/@plasius/ai-game.svg)](https://www.npmjs.com/package/@plasius/ai-game)
 [![Build Status](https://img.shields.io/github/actions/workflow/status/Plasius-LTD/ai-game/ci.yml?branch=main&label=build&style=flat)](https://github.com/Plasius-LTD/ai-game/actions/workflows/ci.yml)
 [![coverage](https://img.shields.io/codecov/c/github/Plasius-LTD/ai-game)](https://codecov.io/gh/Plasius-LTD/ai-game)
