@@ -6,7 +6,9 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 ## [Unreleased]
 
 - **Added**
-  - (placeholder)
+  - Independent shared actor simulation/reasoning admission budgets with explicit
+    game-defined activity tiers, bounded overload, retained late-work capacity,
+    rollback lifetimes and aggregate counters (#161).
 
 - **Changed**
   - (placeholder)

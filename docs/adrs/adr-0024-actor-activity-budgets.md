@@ -1,6 +1,7 @@
 # ADR0024: Independent actor simulation and reasoning budgets
 
-Status: Accepted for isolated implementation; host integration remains site2623.
+Status: Accepted for isolated implementation; Task ai-game161, host integration
+remains site2623.
 
 ## Context and reuse
 

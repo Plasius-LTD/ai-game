@@ -1,6 +1,7 @@
 # TDR0003: Actor activity admission qualification
 
 Design precedes source; ADR0024, Story site2615 / Feature2606 / Epic2602.
+Implementation Task: ai-game161. Local results: [qualification](../design/actor-activity-results.md).
 Inherit stored harmony.actor.services.enabled, verified disabled/0% before work.
 
 ## Public contract and requirements-first cases
