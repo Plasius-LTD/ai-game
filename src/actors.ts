@@ -1,3 +1,5 @@
+export {createAiGameActorActivityBudget} from "./actor-activity.js";
+export type {AiGameActorActivityLane,AiGameActorActivityPolicy,AiGameActorActivityRequest,AiGameActorActivityDecision,AiGameActorActivityHost,AiGameActorActivityMetrics,AiGameActorActivityResult} from "./actor-activity.js";
 import {projectAiGameSystemBehaviour} from "./actor-system-behaviour.js";
 import type {AiGameSystemBehaviourSource,AiGameSystemBehaviourFence,AiGameSystemBehaviourContext} from "./actor-system-behaviour.js";
 export {projectAiGameSystemBehaviour} from "./actor-system-behaviour.js";

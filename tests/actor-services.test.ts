@@ -5,7 +5,7 @@ import {createActorMemoryPage, prepareActorMemory, createActorConceptPage, prepa
 import type {ActorPlanBinding,ActorPlanPreparationContext} from "@plasius/game-runtime/actors/plans";
 import {createAiGameObservedEvent} from "../src/observed-events.js";
 import type {AiGameActorContextSource} from "../src/actors.js";
-import {createAiGameActorServices, projectAiGameActorContext, parseAiGameActorActivation} from "../src/actors.js";
+import {createAiGameActorServices, projectAiGameActorContext, parseAiGameActorActivation,createAiGameActorActivityBudget} from "../src/actors.js";
 
 const body={embodimentId:"body",contextId:"present"};
 const other={embodimentId:"signal",contextId:"dream"};
@@ -39,6 +39,19 @@ function planFixture(f:ReturnType<typeof fixture>,confidence=0.9){
 afterEach(()=>vi.useRealTimers());
 
 describe("actor-safe service composition",()=>{
+  it("composes shared activity budgets with qualified service proposals and canonical Control replay",async()=>{
+    const f=fixture(),p=planFixture(f),budget=createAiGameActorActivityBudget({simulation:{maxActive:1,timeoutMs:1000},reasoning:{maxActive:1,timeoutMs:1000}},{isEnabled:()=>true,decide:(r,lane)=>({...r,lane,ready:true,tier:"background",policyRevision:"fixture",generation:0,reference:"admission"}),isCurrent:()=>true});
+    const request=JSON.stringify({actorId:"traveller",worldId:"island",activityId:"inspect"}),before=f.actor.snapshot();
+    f.services.attach("analyst",async()=>JSON.stringify({kind:"plan",binding:p.binding}));
+    const proposed=await budget.run("reasoning",request,()=>f.services.call("analyst",f.packet()));
+    if(proposed.status!=="completed"||proposed.value.status!=="proposed"||proposed.value.proposal.kind!=="plan")throw Error("no prepared plan");
+    expect(f.actor.snapshot()).toEqual(before);
+    const input=proposed.value.proposal.input;
+    const outcome=await budget.run("simulation",request,()=>f.actor.apply(input));
+    if(outcome.status!=="completed"||outcome.value.status!=="accepted")throw Error("no admitted occurrence");
+    expect(f.actor.apply(input).status).toBe("duplicate");expect(f.actor.snapshot().actor.pending).toHaveLength(1);expect(replayPersistentActor(actorOptions,[outcome.value.record])).toEqual(f.actor.snapshot());
+    expect(budget.metrics().simulation.completed).toBe(1);expect(budget.metrics().reasoning.completed).toBe(1);
+  });
   it("requires explicit policy and bounded JSON activation without executing objects",()=>{
     const f=fixture();expect(parseAiGameActorActivation(f.packet(),policy).requestId).toBe("request");
     for(const raw of [null,{},"[]","null","{",f.packet({extra:true}),f.packet({receivedAtMs:-1}),f.packet({text:"x".repeat(513)}),f.packet({trigger:"unknown"}),f.packet({inputMethod:"microphone"}),f.packet({text:null})])expect(()=>parseAiGameActorActivation(raw,policy)).toThrow("invalid-actor-service-activation");

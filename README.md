@@ -1,5 +1,31 @@
 # @plasius/ai-game
 
+`@plasius/ai-game/actors` exports `createAiGameActorActivityBudget` for separate
+shared simulation and reasoning limits across actors in a host/shard. Supply
+explicit `{simulation:{maxActive,timeoutMs},reasoning:{maxActive,timeoutMs}}`
+and host `isEnabled`, `decide(request,lane)` and `isCurrent(decision)` callbacks.
+The host reads stored `harmony.actor.services.enabled` (default off), authenticates
+the owner/activity and selects detailed, background or dormant policy. Neither
+the callback metadata nor a completed value grants world authority or NPC consent.
+
+`run(lane, JSON.stringify({actorId,worldId,activityId}), work, signal?)` returns
+completed, deferred(busy/dormant) or unavailable. Deferred work has no queue or
+automatic retry; the host reassesses it under current policy. Call `run` around
+the actual simulation/model callback, **not a wrapper that returns on timeout
+while its underlying work continues**. Existing core ports retain each slot until
+that actual callback settles. Keep the original Analyst receipt/deadline through
+all prework and final admission; these resource timeouts do not extend250ms.
+
+On rollback call `pause`; `resume` reuses the pools and retains late work against
+their original caps. `metrics()` returns frozen aggregate callback counters with
+no character identifiers. Do not replace an instance until it drains, or use a
+new process/instance to evade native/distributed work reconciliation. Caps are
+per instance,0–256; timeoutMs1–300000. A zero cap disables its lane. Persistent
+population and production/distributed capacity are external. World-clock advance,
+safe-body enforcement, ordered Control and accepted-effect recovery remain
+their existing owners. [ADR0024](docs/adrs/adr-0024-actor-activity-budgets.md) and
+[qualification](docs/tdrs/tdr-0003-actor-activity-qualification.md) define the scope.
+
 The optional actor service entry follows
 [ADR0022](docs/adrs/adr-0022-actor-service-proposal-boundary.md) and
 [TDR0001](docs/tdrs/tdr-0001-actor-service-port-qualification.md). It composes

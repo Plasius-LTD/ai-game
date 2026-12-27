@@ -25,3 +25,4 @@
 - [ADR0022: Actor service proposal boundary](adr-0022-actor-service-proposal-boundary.md)
 
 - [ADR0023: Sourced System behaviour context](adr-0023-sourced-system-behaviour-context.md)
+- [ADR0024: Independent actor activity budgets](adr-0024-actor-activity-budgets.md)

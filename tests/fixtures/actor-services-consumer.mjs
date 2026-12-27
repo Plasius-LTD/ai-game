@@ -18,5 +18,9 @@ const ports=services.createAiGameActorServices(policy,{isEnabled:()=>true,clock:
 let calls=0;ports.attach('analyst',async input=>{calls++;assert.equal(input.taskKind,'unknown');assert.equal(input.context.actor.actorId,'traveller');assert.equal(input.context.systemBehaviour.characterId,'owner');assert.equal(input.context.systemBehaviour.dimensions[0].confidence.confidenceScore,0.96);assert(!JSON.stringify(input.context).includes('private-'));assert(!JSON.stringify(input).includes('private-continuity'));return '{"kind":"wait"}';});
 const activation=JSON.stringify({type:'actorServiceActivation',version:'1.0.0',requestId:'request',actorId:'traveller',worldId:'island',clockId:'monotonic',receivedAtMs:0,trigger:'periodic',inputMethod:'none',text:null});
 const result=await ports.call('analyst',activation);assert.equal(result.status,'proposed');assert.equal(result.proposal.kind,'wait');assert.equal(calls,1);assert.deepEqual(actor.snapshot(),before);
-assert.deepEqual(core.replayPersistentActor(options,[]),before);assert.equal(calls,1);ports.detachAll();
+const activity=services.createAiGameActorActivityBudget({simulation:{maxActive:2,timeoutMs:1000},reasoning:{maxActive:1,timeoutMs:1000}},{isEnabled:()=>true,decide:(r,lane)=>({...r,lane,ready:true,tier:'background',policyRevision:'fixture',generation:1,reference:'fixture-admission'}),isCurrent:()=>true});
+const work=JSON.stringify({actorId:'traveller',worldId:'island',activityId:'inspect'});
+const bounded=await activity.run('reasoning',work,()=>ports.call('analyst',activation));assert.equal(bounded.status,'completed');assert.equal(bounded.value.proposal.kind,'wait');assert.equal(calls,2);
+assert.equal(activity.metrics().reasoning.completed,1);assert.equal(activity.metrics().simulation.started,0);assert(!JSON.stringify(activity.metrics()).includes('traveller'));activity.pause();activity.resume();
+assert.deepEqual(core.replayPersistentActor(options,[]),before);assert.equal(calls,2);ports.detachAll();
 console.log(JSON.stringify({format:cjs?'cjs':'esm',releasedCore:true,autonomousWait:true,noActorMutation:true,replayCalls:0,legacyRoot:true,sourcedSystemBehaviour:true}));
