@@ -24,19 +24,26 @@
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./actors": {
+      "types": "./dist/actors.d.ts",
+      "import": "./dist/actors.js",
+      "require": "./dist/actors.cjs"
+    }
   },
   "scripts": {
     "build": "tsup",
     "clean": "rimraf dist tsconfig.tsbuildinfo",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit --project tests/tsconfig.actors.json",
+    "test": "vitest run && npm run test:actor-tooling",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "test:actor-tooling": "node --experimental-test-coverage --test-coverage-include=tsup.config.ts --test-coverage-include=vitest.config.js --test-coverage-lines=80 --test-coverage-functions=80 --test-coverage-branches=80 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=.actor-tooling-lcov.info --test tests/actor-service-build.test.mjs",
+    "posttest:coverage": "npm run test:actor-tooling && node -e \"const fs=require('node:fs');fs.appendFileSync('coverage/lcov.info',fs.readFileSync('.actor-tooling-lcov.info'));\"",
     "audit:eslint": "eslint . --max-warnings=0",
     "audit:deps": "npm ls --all --omit=optional --omit=peer > /dev/null 2>&1 || true",
     "audit:npm": "npm audit --audit-level=high --omit=dev",
-    "audit:test": "vitest run --coverage",
+    "audit:test": "npm run test:coverage",
     "audit:all": "npm run typecheck && npm run audit:eslint && npm run audit:deps && npm run audit:npm && npm run audit:test",
     "lint": "eslint . --max-warnings=0",
     "pack:check": "node scripts/verify-public-package.cjs",
@@ -72,8 +79,8 @@
     "rimraf": "^6.1.4",
     "tsup": "^9.0.0",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.1",
-    "vite": "^8.3.8"
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1"
   },
   "publishConfig": {
     "access": "public"
@@ -99,6 +106,7 @@
     "minimatch": "^11.0.9"
   },
   "dependencies": {
+    "@plasius/game-runtime": "0.4.0",
     "@plasius/training": "^1.0.12"
   }
 }
