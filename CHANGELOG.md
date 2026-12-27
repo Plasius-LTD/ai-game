@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/)**, and this project adheres to **[Semantic Versioning](https://semver.org/spec/v2.0.0.html)**.
 ## [Unreleased]
 
+- Add source-backed System behaviour context from the released character profile,
+  retaining human/AI attribution, canonical withdrawal, independently assessed
+  profile confidence and private owner/root/assessment delivery fences (#156).
+- Include synchronous source freshness work in the original Analyst deadline;
+  reject malformed configured profiles rather than silently dropping them (#156).
+
 - **Added**
   - (placeholder)
 

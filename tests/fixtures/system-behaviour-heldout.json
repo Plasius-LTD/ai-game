@@ -1,0 +1,10 @@
+[
+  {"dimension":"vermilion-courtesy","character":"copper-visitor","values":[20,40,-60],"purpose":"player-emulation","withdraw":false,"score":30,"samples":2},
+  {"dimension":"quiet-risk","character":"rain-cartographer","values":[20,40,-60],"purpose":"character","withdraw":false,"score":0,"samples":3},
+  {"dimension":"patient-speech","character":"cloud-smith","values":[20,40,-60],"purpose":"player-emulation","withdraw":true,"score":40,"samples":1},
+  {"dimension":"careful-study","character":"amber-seeker","values":[20,40,-60],"purpose":"character","withdraw":true,"score":-10,"samples":2},
+  {"dimension":"direct-address","character":"north-scribe","values":[-40,20,80],"purpose":"player-emulation","withdraw":false,"score":-10,"samples":2},
+  {"dimension":"playful-speech","character":"ocean-mason","values":[-40,20,80],"purpose":"character","withdraw":false,"score":20,"samples":3},
+  {"dimension":"measured-power","character":"silver-archer","values":[-40,20,80],"purpose":"player-emulation","withdraw":true,"score":20,"samples":1},
+  {"dimension":"subtle-practice","character":"fern-keeper","values":[-40,20,80],"purpose":"character","withdraw":true,"score":50,"samples":2}
+]

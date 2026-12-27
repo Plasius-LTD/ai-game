@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {"noEmit": true, "rootDir": ".."},
-  "include": ["../src", "./actor-services.test.ts", "./actor-services-package.test.ts"]
+  "include": ["../src", "./actor-services.test.ts", "./actor-services-package.test.ts", "./actor-system-behaviour.test.ts"]
 }

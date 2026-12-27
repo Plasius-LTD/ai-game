@@ -1,3 +1,7 @@
+import {projectAiGameSystemBehaviour} from "./actor-system-behaviour.js";
+import type {AiGameSystemBehaviourSource,AiGameSystemBehaviourFence,AiGameSystemBehaviourContext} from "./actor-system-behaviour.js";
+export {projectAiGameSystemBehaviour} from "./actor-system-behaviour.js";
+export type {AiGameSystemBehaviourOwner,AiGameSystemBehaviourSource,AiGameSystemBehaviourAssessment,AiGameSystemBehaviourFence,AiGameSystemBehaviourContext,AiGameSystemBehaviourProjection} from "./actor-system-behaviour.js";
 import {createActorPorts} from "@plasius/game-runtime/actors";
 import type {ActorControlView} from "@plasius/game-runtime/actors";
 import {projectActorMemory,projectActorConcepts,projectActorBehaviour} from "@plasius/game-runtime/actors/knowledge";
@@ -33,10 +37,12 @@ export interface AiGameActorContextSource {
   recentActions:readonly {operationId:string;actionId:string;outcome:string;evidenceIds:readonly string[]}[];
   memory?:{options:ActorMemoryOptions;page:unknown;expectedRevision:number;at:number};
   concepts?:{options:ActorConceptOptions;page:unknown;expectedRevision:number};
+  systemBehaviour?:AiGameSystemBehaviourSource;
   behaviour?:{options:ActorBehaviourOptions;page:unknown;expectedRevision:number;purpose:"character"|"player-emulation"};
 }
 /** Existing public core return types keep private implementation types out of our declarations. */
 export interface AiGameActorServiceContext {
+  systemBehaviour?:AiGameSystemBehaviourContext;
   actor:Pick<ActorControlView,"actorId"|"worldId"|"focus"|"activeGoal">;
   observations:readonly AiGameObservedEvent[];
   availableActions:readonly {id:string;label:string}[];
@@ -53,6 +59,7 @@ export interface AiGameActorServiceHost {
   readActor():ActorControlView;
   authorizeActivation(activation:AiGameActorActivation,actor:ActorControlView):boolean;
   loadContext(actor:ActorControlView,signal:AbortSignal):AiGameActorContextSource|Promise<AiGameActorContextSource>;
+  isSystemBehaviourCurrent?(fence:AiGameSystemBehaviourFence):boolean;
   planContext(activation:AiGameActorActivation,binding:ActorPlanBinding,signal:AbortSignal):ActorPlanPreparationContext|null|Promise<ActorPlanPreparationContext|null>;
 }
 type Plan=Extract<ActorPlanPreparation,{status:"prepared"}>;
@@ -61,7 +68,7 @@ export type AiGameActorServiceProposal={kind:"wait"}|{kind:"plan";binding:Plan["
 type Failure="disabled"|"invalid-request"|"unauthorised"|"missing"|"failed"|"timed-out"|"cancelled"|"replaced"|"busy"|"deadline"|"stale-context"|"invalid-context"|"invalid-output"|"unqualified";
 /** Host delivery metadata, not a permission proof or part of cognitive context. */
 export type AiGameActorServiceFence=Pick<ActorControlView,"actorId"|"worldId"|"revision"|"authorityEpoch"|"focusEpoch"|"taskGeneration"|"consentEpoch">;
-export type AiGameActorServiceResult={status:"proposed";activation:AiGameActorActivation;purpose:AiGameActorService;proposal:AiGameActorServiceProposal;controlFence:AiGameActorServiceFence}
+export type AiGameActorServiceResult={status:"proposed";activation:AiGameActorActivation;purpose:AiGameActorService;proposal:AiGameActorServiceProposal;controlFence:AiGameActorServiceFence;systemBehaviourFence?:AiGameSystemBehaviourFence}
   |{status:"unavailable";reason:Failure};
 const services=["analyst","chat","learning"] as const;
 const unavailable=(reason:Failure):AiGameActorServiceResult=>({status:"unavailable",reason});
@@ -98,6 +105,9 @@ export function parseAiGameActorActivation(raw:unknown,limits:AiGameActorService
 function bounded<T>(rows:readonly T[],max:number):readonly T[] {if(!Array.isArray(rows)||rows.length>max)throw new TypeError();return rows;}
 /** Project existing core pages; retained source history is never a provider prompt. */
 export function projectAiGameActorContext(actor:ActorControlView,source:AiGameActorContextSource,limits:AiGameActorServicePolicy):AiGameActorServiceContext {
+  return projectContext(actor,source,limits).context;
+}
+function projectContext(actor:ActorControlView,source:AiGameActorContextSource,limits:AiGameActorServicePolicy):{context:AiGameActorServiceContext;systemBehaviourFence?:AiGameSystemBehaviourFence} {
   try {
     policy(limits);
     const owner={actorId:actor.actorId,worldId:actor.worldId};
@@ -118,8 +128,9 @@ export function projectAiGameActorContext(actor:ActorControlView,source:AiGameAc
     }
     const concepts=source.concepts?projectActorConcepts(source.concepts.options,source.concepts.page,{...owner,expectedRevision:source.concepts.expectedRevision,maxConcepts:limits.maxConcepts}):null;
     const behaviour=source.behaviour?projectActorBehaviour(source.behaviour.options,source.behaviour.page,{...owner,expectedRevision:source.behaviour.expectedRevision,maxDimensions:limits.maxDimensions,purpose:source.behaviour.purpose}):null;
-    const result={actor:{...owner,activeGoal:actor.activeGoal,focus:actor.focus?{embodimentId:actor.focus.embodimentId,contextId:actor.focus.contextId}:null},observations,availableActions,recentActions,memory,concepts,behaviour};
-    if(byteLength(JSON.stringify(result))>limits.maxContextBytes)throw new TypeError();return result;
+    const system=source.systemBehaviour!==undefined?projectAiGameSystemBehaviour(actor,source.systemBehaviour,{maxDimensions:limits.maxDimensions,maxContextBytes:limits.maxContextBytes}):undefined;
+    const result={...(system?{systemBehaviour:system.context}:{}),actor:{...owner,activeGoal:actor.activeGoal,focus:actor.focus?{embodimentId:actor.focus.embodimentId,contextId:actor.focus.contextId}:null},observations,availableActions,recentActions,memory,concepts,behaviour};
+    if(byteLength(JSON.stringify(result))>limits.maxContextBytes)throw new TypeError();return {context:result,...(system?{systemBehaviourFence:system.fence}:{})};
   }catch{throw new TypeError("invalid-actor-service-context");}
 }
 function fence(v:AiGameActorServiceFence):string {return JSON.stringify([v.actorId,v.worldId,v.revision,v.authorityEpoch,v.focusEpoch,v.taskGeneration,v.consentEpoch]);}
@@ -173,23 +184,29 @@ export function createAiGameActorServices(rawPolicy:AiGameActorServicePolicy,hos
         const controller=new AbortController();let elapsed=false;
         const cancel=()=>controller.abort();signal?.addEventListener("abort",cancel,{once:true});if(signal?.aborted)controller.abort();
         const timer=purpose==="analyst"?setTimeout(()=>{elapsed=true;controller.abort();},deadline-start.nowMs):undefined;
-        const validity=():Failure|null=>{
-          if(host.isEnabled()!==true)return "disabled";const now=host.clock();
+        let systemBehaviourFence:AiGameSystemBehaviourFence|undefined;
+        const clockValidity=():Failure|null=>{
+          const now=host.clock();
           if(now.id!==activation.clockId||!timestamp(now.nowMs)||now.nowMs<start.nowMs)return "invalid-request";
-          if(purpose==="analyst"&&(elapsed||now.nowMs>=deadline))return "deadline";
-          return fence(host.readActor())!==stamp?"stale-context":null;
+          return purpose==="analyst"&&(elapsed||now.nowMs>=deadline)?"deadline":null;
+        };
+        const validity=():Failure|null=>{
+          if(host.isEnabled()!==true)return "disabled";const timed=clockValidity();if(timed)return timed;
+          if(systemBehaviourFence&&host.isSystemBehaviourCurrent?.(systemBehaviourFence)!==true)return "stale-context";
+          if(fence(host.readActor())!==stamp)return "stale-context";
+          return clockValidity();
         };
         try{
           const result=await ports.call(purpose,async(adapter,portSignal):Promise<AiGameActorServiceResult>=>{
             const source=await host.loadContext(actor,portSignal);if(portSignal.aborted)return unavailable("cancelled");
-            let context:AiGameActorServiceContext;try{context=projectAiGameActorContext(actor,source,limits);}catch{return unavailable("invalid-context");}
+            let context:AiGameActorServiceContext;try{const projected=projectContext(actor,source,limits);context=projected.context;systemBehaviourFence=projected.systemBehaviourFence;}catch{return unavailable("invalid-context");}
             const permissions={actions:new Set(context.availableActions.map(a=>a.id)),evidence:knownEvidence(context)};freezeContext(context);
             const before=validity();if(before)return unavailable(before);
             const output=await adapter({activation,context,taskKind:classifyAiGameTask(activation.text??"")},portSignal);
             if(portSignal.aborted)return unavailable("cancelled");const after=validity();if(after)return unavailable(after);
             const prepared=await proposal(purpose,output,activation,permissions,portSignal),final=validity();
             if(final)return unavailable(final);if(typeof prepared==="string")return unavailable(prepared);
-            return {status:"proposed",purpose,activation,proposal:prepared,controlFence};
+            return {status:"proposed",purpose,activation,proposal:prepared,controlFence,...(systemBehaviourFence?{systemBehaviourFence}:{})};
           },controller.signal);
           if(result.status==="unavailable")return unavailable(elapsed?"deadline":result.reason);
           const final=validity();if(final)return unavailable(final);

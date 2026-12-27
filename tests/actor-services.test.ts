@@ -1,3 +1,4 @@
+import {systemProfileFixture} from "./fixtures/system-behaviour-profile.js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 import {createPersistentActor, replayPersistentActor} from "@plasius/game-runtime/actors";
 import {createActorMemoryPage, prepareActorMemory, createActorConceptPage, prepareActorConcepts,createActorBehaviourPage,prepareActorBehaviour} from "@plasius/game-runtime/actors/knowledge";
@@ -148,6 +149,12 @@ describe("actor-safe service composition",()=>{
     expect(calls).toBe(1);expect(f.actor.snapshot()).toEqual(before);
     const admitted=f.actor.apply(result.proposal.input);expect(admitted.status).toBe("accepted");expect(f.actor.apply(result.proposal.input).status).toBe("duplicate");expect(f.actor.snapshot().actor.pending[0]!.command.intent).toBe("inspect");
     if(admitted.status!=="accepted")throw Error("not accepted");expect(replayPersistentActor(actorOptions,[admitted.record])).toEqual(f.actor.snapshot());expect(calls).toBe(1);
+  });
+  it("does not use high System profile confidence to promote sub90% action-and-target calibration",async()=>{
+    const f=fixture(),p=planFixture(f,0.899),profile=systemProfileFixture("traveller","island","owner-character");profile.signal("human","exploration",100,"direct-player");
+    const source=profile.source();source.assessments.dimensions[0]!.confidenceScore=1;f.host.loadContext.mockResolvedValue({...f.context,systemBehaviour:source});Object.assign(f.host,{isSystemBehaviourCurrent:()=>true});
+    f.services.attach("analyst",async input=>{expect(input.context.systemBehaviour!.dimensions[0]!.confidence.confidenceScore).toBe(1);return JSON.stringify({kind:"plan",binding:p.binding});});
+    expect(await f.services.call("analyst",f.packet())).toEqual({status:"unavailable",reason:"unqualified"});expect(f.actor.snapshot().actor.pending).toEqual([]);
   });
   it("cannot promote sub90% host calibration using a model confidence claim",async()=>{
     const f=fixture(),p=planFixture(f,0.899);f.services.attach("analyst",async()=>JSON.stringify({kind:"plan",binding:p.binding}));
