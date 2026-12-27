@@ -12,6 +12,8 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 - Require explicit boolean rollout/authority, freeze provider context and retain
   private action/evidence permissions, rejecting prompt mutation as authority
   expansion. Qualify strict installed optional-entry consumers (#153).
+- Qualify the actual immutable proposed binding and permit citations of
+  character-visible recent outcomes without duplicating observations (#153).
 
 - **Added**
   - (placeholder)

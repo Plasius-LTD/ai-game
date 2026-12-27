@@ -3,6 +3,7 @@ import {createPersistentActor, replayPersistentActor} from "@plasius/game-runtim
 import {createActorMemoryPage, prepareActorMemory, createActorConceptPage, prepareActorConcepts,createActorBehaviourPage,prepareActorBehaviour} from "@plasius/game-runtime/actors/knowledge";
 import type {ActorPlanBinding,ActorPlanPreparationContext} from "@plasius/game-runtime/actors/plans";
 import {createAiGameObservedEvent} from "../src/observed-events.js";
+import type {AiGameActorContextSource} from "../src/actors.js";
 import {createAiGameActorServices, projectAiGameActorContext, parseAiGameActorActivation} from "../src/actors.js";
 
 const body={embodimentId:"body",contextId:"present"};
@@ -21,7 +22,7 @@ function fixture(overrides:Partial<typeof policy>={}){
   const event=createAiGameObservedEvent({eventId:"arch-seen",occurredAtIso:"2026-01-01T00:00:00.000Z",kind:"world",source:"system-observation",subjectRef:"arch",summary:"An arch stands within reach.",significance:"routine",visibility:"private",tags:["immediate"]});
   const context={observations:[event],availableActions:[{id:"inspect",label:"Inspect an available object"},{id:"walk",label:"Walk towards a visible point"}],recentActions:[{operationId:"inspection",actionId:"inspect",outcome:"completed",evidenceIds:["arch-seen"]}],memory:{options:memoryOptions,page:prepared.page,expectedRevision:1,at:0},concepts:{options:conceptOptions,page:concept.page,expectedRevision:1}};
   let enabled=true,now=0;
-  const host={isEnabled:()=>enabled,clock:()=>({id:"monotonic",nowMs:now}),readActor:()=>actor.view(),authorizeActivation:()=>true,loadContext:vi.fn(async()=>context),planContext:vi.fn<()=>ActorPlanPreparationContext|null>(()=>null)};
+  const host={isEnabled:()=>enabled,clock:()=>({id:"monotonic",nowMs:now}),readActor:()=>actor.view(),authorizeActivation:()=>true,loadContext:vi.fn<()=>Promise<AiGameActorContextSource>>(async()=>context),planContext:vi.fn<(activation:unknown,binding:ActorPlanBinding,signal:AbortSignal)=>ActorPlanPreparationContext|null>(()=>null)};
   const services=createAiGameActorServices({...policy,...overrides},host);
   const packet=(patch:Record<string,unknown>={})=>JSON.stringify({type:"actorServiceActivation",version:"1.0.0",requestId:"request",actorId:"traveller",worldId:"island",clockId:"monotonic",receivedAtMs:0,trigger:"interactive",inputMethod:"text",text:"inspect the arch",...patch});
   return {actor,host,services,context,packet,setNow:(value:number)=>{now=value;},setEnabled:(value:boolean)=>{enabled=value;}};
@@ -152,6 +153,25 @@ describe("actor-safe service composition",()=>{
     const f=fixture(),p=planFixture(f,0.899);f.services.attach("analyst",async()=>JSON.stringify({kind:"plan",binding:p.binding}));
     expect(await f.services.call("analyst",f.packet())).toEqual({status:"unavailable",reason:"unqualified"});expect(f.actor.snapshot().actor.pending).toEqual([]);
     f.services.attach("analyst",async()=>JSON.stringify({kind:"plan",binding:p.binding,confidence:1}));expect(await f.services.call("analyst",f.packet())).toEqual({status:"unavailable",reason:"invalid-output"});
+  });
+  it("allows Chat and Learning to cite recent outcome evidence without duplicate observations or memory",async()=>{
+    const f=fixture(),before=f.actor.snapshot();
+    const context={observations:[],availableActions:[],recentActions:[{operationId:"experiment",actionId:"inspect",outcome:"completed",evidenceIds:["unique-outcome"]}]};
+    f.host.loadContext.mockImplementation(async()=>context);
+    f.services.attach("chat",async()=>JSON.stringify({kind:"utterance",text:"The experiment completed.",evidenceIds:["unique-outcome"]}));
+    f.services.attach("learning",async()=>JSON.stringify({kind:"investigation",hypothesis:"Test whether this outcome repeats.",evidenceIds:["unique-outcome"]}));
+    for(const purpose of ["chat","learning"] as const){const result=await f.services.call(purpose,f.packet());expect(result.status).toBe("proposed");}
+    f.services.attach("learning",async()=>JSON.stringify({kind:"investigation",hypothesis:"Unsupported",evidenceIds:["fabricated-outcome"]}));
+    expect(await f.services.call("learning",f.packet())).toEqual({status:"unavailable",reason:"invalid-output"});expect(f.actor.snapshot()).toEqual(before);
+  });
+  it("supplies the actual immutable returned binding to host qualification instead of relying on an out-of-band latest result",async()=>{
+    const f=fixture(),p=planFixture(f);f.host.planContext.mockImplementation((_activation,binding,signal)=>{
+      expect(Object.isFrozen(binding)).toBe(true);expect(signal).toBeInstanceOf(AbortSignal);
+      const node=binding.plan.nodes[0];return node?.kind==="action"&&node.action.actionId==="inspect"?p.preparedContext:null;
+    });
+    f.services.attach("analyst",async()=>JSON.stringify({kind:"plan",binding:p.binding}));expect((await f.services.call("analyst",f.packet())).status).toBe("proposed");
+    const other=structuredClone(p.binding);other.plan={...other.plan,nodes:other.plan.nodes.map(n=>n.kind==="action"?{...n,action:{...n.action,actionId:"walk"}}:n)};
+    f.services.attach("analyst",async()=>JSON.stringify({kind:"plan",binding:other}));expect(await f.services.call("analyst",f.packet())).toEqual({status:"unavailable",reason:"unqualified"});expect(f.actor.snapshot().actor.pending).toEqual([]);
   });
   it("rejects renewed receipt times, foreign requests and unavailable actions without dispatch",async()=>{
     const f=fixture(),p=planFixture(f),before=f.actor.snapshot();

@@ -42,7 +42,10 @@ Proposed results carry `controlFence` as host delivery metadata, allowing a fina
 check before displaying speech or admitting work. It is not a permission proof.
 
 Analyst may propose waiting or a host-assembled typed plan. Existing core plan
-preparation checks fresh context and authenticated calibration>=0.90. The full
+preparation checks fresh context and authenticated calibration>=0.90. The host
+receives the actual immutable parsed binding in `planContext(activation, binding,
+signal)` and qualifies that exact action/target and digest; a mutable latest-result
+cache is not an authority source. The full
 250ms deadline begins at the original host receipt and includes context loading,
 provider work, validation and proposal delivery. It is not renewed after a slow
 call or focus change. High-resolution monotonic timestamps retain their original
@@ -56,7 +59,8 @@ journals, never general telemetry.
 Chat returns an utterance proposal; Learning returns an evidence-linked
 investigation hypothesis, including possible new compositions. Neither grants
 abilities, inventory, quests, mastery or world-law changes. Evidence identifiers
-must be accessible to this character; structural validation does not prove a
+include accessible recent-outcome references without requiring duplicate memory
+or observations. They must be accessible to this character; structural validation does not prove a
 model's narrative is factually faithful. Host output policy and independent model
 qualification remain required. Confidence for behaviour/profile interpretation
 does not replace action-and-target admission confidence.

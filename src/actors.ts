@@ -3,7 +3,7 @@ import type {ActorControlView} from "@plasius/game-runtime/actors";
 import {projectActorMemory,projectActorConcepts,projectActorBehaviour} from "@plasius/game-runtime/actors/knowledge";
 import type {ActorMemoryOptions,ActorConceptOptions,ActorBehaviourOptions} from "@plasius/game-runtime/actors/knowledge";
 import {parseActorPlanBinding,prepareActorPlanBinding} from "@plasius/game-runtime/actors/plans";
-import type {ActorPlanPreparation,ActorPlanPreparationContext} from "@plasius/game-runtime/actors/plans";
+import type {ActorPlanBinding,ActorPlanPreparation,ActorPlanPreparationContext} from "@plasius/game-runtime/actors/plans";
 import {classifyAiGameTask} from "./index.js";
 import type {AiGameTaskKind} from "./index.js";
 import {createAiGameObservedEvent} from "./observed-events.js";
@@ -53,7 +53,7 @@ export interface AiGameActorServiceHost {
   readActor():ActorControlView;
   authorizeActivation(activation:AiGameActorActivation,actor:ActorControlView):boolean;
   loadContext(actor:ActorControlView,signal:AbortSignal):AiGameActorContextSource|Promise<AiGameActorContextSource>;
-  planContext(activation:AiGameActorActivation,signal:AbortSignal):ActorPlanPreparationContext|null|Promise<ActorPlanPreparationContext|null>;
+  planContext(activation:AiGameActorActivation,binding:ActorPlanBinding,signal:AbortSignal):ActorPlanPreparationContext|null|Promise<ActorPlanPreparationContext|null>;
 }
 type Plan=Extract<ActorPlanPreparation,{status:"prepared"}>;
 export type AiGameActorServiceProposal={kind:"wait"}|{kind:"plan";binding:Plan["binding"];input:Plan["input"]}
@@ -124,7 +124,7 @@ export function projectAiGameActorContext(actor:ActorControlView,source:AiGameAc
 }
 function fence(v:AiGameActorServiceFence):string {return JSON.stringify([v.actorId,v.worldId,v.revision,v.authorityEpoch,v.focusEpoch,v.taskGeneration,v.consentEpoch]);}
 function knownEvidence(context:AiGameActorServiceContext):Set<string> {
-  return new Set([...context.observations.map(o=>o.eventId),...(context.memory?.memories.flatMap(m=>m.fragments.map(f=>f.id))??[]),...(context.concepts?.concepts.flatMap(c=>c.evidenceIds)??[])]);
+  return new Set([...context.observations.map(o=>o.eventId),...context.recentActions.flatMap(a=>a.evidenceIds),...(context.memory?.memories.flatMap(m=>m.fragments.map(f=>f.id))??[]),...(context.concepts?.concepts.flatMap(c=>c.evidenceIds)??[])]);
 }
 // This is a newly projected, bounded plain DTO, never a host page or live actor.
 function freezeContext<T>(value:T):T {
@@ -145,7 +145,7 @@ export function createAiGameActorServices(rawPolicy:AiGameActorServicePolicy,hos
       if(binding.worldId!==activation.worldId||binding.plan.characterId!==activation.actorId||binding.plan.requestId!==activation.requestId
         ||binding.lease.clockId!==activation.clockId||binding.lease.hostReceivedAtMs!==activation.receivedAtMs||binding.lease.expiresAtMs>activation.receivedAtMs+AI_GAME_ACTOR_ANALYST_DEADLINE_MS)return "invalid-output";
       if(binding.plan.nodes.some(n=>n.kind==="action"&&!permissions.actions.has(n.action.actionId)))return "unqualified";
-      const current=await host.planContext(activation,signal);if(!current)return "unqualified";
+      const current=await host.planContext(activation,binding,signal);if(!current)return "unqualified";
       const now=host.clock();if(now.id!==activation.clockId||fence(current.control)!==fence(host.readActor()))return "stale-context";
       const result=prepareActorPlanBinding(binding,{...current,current:{...current.current,nowMs:now.nowMs}});
       if(result.status==="prepared")return {kind:"plan",binding:result.binding,input:result.input};

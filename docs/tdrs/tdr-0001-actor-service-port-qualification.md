@@ -18,7 +18,9 @@ remains stored off; runtime/knowledge/world-continuity stay off too.
 4. Test Analyst wait/typed proposals, safe Chat and Learning proposals, current
    available actions/evidence and absence of any actor/world mutation. Reuse core
    typed-plan preparation and its authenticated qualification; do not dispatch
-   actions from keyword hints or self-reported model confidence.
+   actions from keyword hints or self-reported model confidence. Supply the actual
+   immutable parsed binding to host qualification; test rejection of a changed
+   action even when both actions are currently offered.
 5. Test absent/disabled/rollback and missing/failed/replaced/cancelled services.
    Hold noncooperative work against the existing bounded port capacity. Include
    context acquisition inside the same timeout/cancellation lifetime.
@@ -34,7 +36,10 @@ remains stored off; runtime/knowledge/world-continuity stay off too.
    System/history/renderer work and live configuration. Record source/version,
    original request timing, accepted proposals/outcomes and replay purity. State
    clearly which world/knowledge policies are synthetic.
-9. Review/freeze/push, verify exact-head CI/external coverage and main CI. Use only
+9. Review/freeze/push, verify exact-head CI, its combined coverage gates, all
+   configured external checks and main CI. The current repository CI publishes no
+   external coverage status; do not claim an external pass. Preserve every
+   configured check and the >=80% internal gates and changed-source LCOV. Use only
    main/cd.yml/production for publication. Verify registry bytes, artifacts,
    provenance, signatures and consumers before host adoption or Task completion.
 

@@ -60,6 +60,9 @@ instead of copying its private serialization or learning implementation.
 
 Analyst may wait or return a host-assembled typed binding. Reuse
 `prepareActorPlanBinding` with fresh host context and authenticated calibration.
+Pass the actual immutable parsed binding to the host qualification callback so
+it can verify that exact action/target and digest against authoritative evidence;
+do not rely on an out-of-band mutable latest result.
 The model cannot supply its own authoritative confidence, consent or knowledge.
 An accepted proposal is not an accepted world action: final native admission and
 execution still check all current actions, targets, knowledge, revocations,
