@@ -7,6 +7,11 @@ released actor ports and knowledge/plan helpers, with no actor or world writes.
 Model/voice selection, secrets, current authority and stored rollout stay with
 the host. The existing root API remains unchanged.
 
+The planned sourced System behaviour bridge is specified in
+[ADR0023](docs/adrs/adr-0023-sourced-system-behaviour-context.md) and
+[TDR0002](docs/tdrs/tdr-0002-system-behaviour-qualification.md); implementation and
+qualification remain tracked in Task156.
+
 ## Actor service composition
 
 Import `@plasius/ai-game/actors` for `createAiGameActorServices`,

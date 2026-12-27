@@ -23,3 +23,5 @@
 
 - [ADR 0021: Training upgrade rollout compatibility](adr-0021-training-upgrade-rollout-compatibility.md)
 - [ADR0022: Actor service proposal boundary](adr-0022-actor-service-proposal-boundary.md)
+
+- [ADR0023: Sourced System behaviour context](adr-0023-sourced-system-behaviour-context.md)
