@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/)**, and this project adheres to **[Semantic Versioning](https://semver.org/spec/v2.0.0.html)**.
 ## [Unreleased]
 
+- **Added**
+  - (placeholder)
+
+- **Changed**
+  - (placeholder)
+
+- **Fixed**
+  - (placeholder)
+
+- **Security**
+  - (placeholder)
+
+## [0.8.0] - 2026-12-27
+
 - Add source-backed System behaviour context from the released character profile,
   retaining human/AI attribution, canonical withdrawal, independently assessed
   profile confidence and private owner/root/assessment delivery fences (#156).
@@ -568,3 +582,4 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 [0.6.17]: https://github.com/Plasius-LTD/ai-game/releases/tag/v0.6.17
 [0.6.18]: https://github.com/Plasius-LTD/ai-game/releases/tag/v0.6.18
 [0.7.0]: https://github.com/Plasius-LTD/ai-game/releases/tag/v0.7.0
+[0.8.0]: https://github.com/Plasius-LTD/ai-game/releases/tag/v0.8.0
