@@ -43,7 +43,7 @@ projection. Bounds and omission/partial metadata stay explicit.
 ## Lifetime and authority
 
 Expose a host-only immutable System behaviour fence containing current owner
-admission and profile-root identities. When a service request includes this
+admission, profile-root and qualified assessment/method identities. When a service request includes this
 context, require a literal-true host freshness callback before provider invocation
 and again through final delivery. A selection switch, source withdrawal, erasure,
 root replacement or readiness loss rejects an old response even when the System

@@ -7,10 +7,42 @@ released actor ports and knowledge/plan helpers, with no actor or world writes.
 Model/voice selection, secrets, current authority and stored rollout stay with
 the host. The existing root API remains unchanged.
 
-The planned sourced System behaviour bridge is specified in
+The sourced System behaviour bridge follows
 [ADR0023](docs/adrs/adr-0023-sourced-system-behaviour-context.md) and
-[TDR0002](docs/tdrs/tdr-0002-system-behaviour-qualification.md); implementation and
-qualification remain tracked in Task156.
+[TDR0002](docs/tdrs/tdr-0002-system-behaviour-qualification.md).
+
+`projectAiGameSystemBehaviour` projects an admitted Player Character owner's
+released core profile for their distinct System actor. Supply authenticated
+`owner`, exact committed `root`/`page`, core `options`, explicit `purpose` and
+host-qualified `assessments` with their reference/revision/method and exact active
+evidence IDs. The function validates structural coherence; identifiers and numeric
+revisions never authenticate ownership/storage. No browser/login fallback exists.
+
+Scores, counts and chooser attribution come from the existing core projection.
+Player-emulation includes human choices and distinctly attributed approvals,
+excluding AI/NPC/script/reflex/simulation decisions. Confidence uses the existing
+Player System contract and independent host assessment; score or approval counts
+cannot invent confidence. Optional host preference-kind mappings coexist with
+generic style dimensions. Signed trait scores remain explicit. Core withdrawal
+and journal rebuild own correction history; no second learner/archive is added.
+
+Set `systemBehaviour` on the actor context source to include this bounded context.
+Then `isSystemBehaviourCurrent(fence)` must synchronously return literal `true`
+for the current owner admission, profile root, assessment/method and source
+availability. The service rechecks throughout the original request lifetime;
+owner-only changes reject late results even without a System control change.
+Final native delivery/admission must recheck returned `systemBehaviourFence` too.
+Fences/raw evidence/calibration addresses stay outside prompts and are not
+permission proofs. Missing source approval rejects; a malformed configured source
+is not treated as optional absence. An absent optional source supplies no profile.
+
+The host remains responsible for ready owned character admission while the player
+is offline and for current delegation consent. Context cannot grant actions,
+targets, inventory, mastery or hidden quest-planner facts. Profile confidence never
+replaces authenticated action-and-target confidence>=0.90 or the original250ms.
+Fresh deterministic bridge fixtures exercise new identities and withdrawal;
+they do not qualify actual linguistic/style inference, model accuracy/latency,
+canonical hosted ownership or complete source-journal capture.
 
 ## Actor service composition
 
