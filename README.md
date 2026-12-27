@@ -1,12 +1,78 @@
 # @plasius/ai-game
 
-The optional actor service entry is being implemented under
+The optional actor service entry follows
 [ADR0022](docs/adrs/adr-0022-actor-service-proposal-boundary.md) and
-[TDR0001](docs/tdrs/tdr-0001-actor-service-port-qualification.md). It will compose
+[TDR0001](docs/tdrs/tdr-0001-actor-service-port-qualification.md). It composes
 released actor ports and knowledge/plan helpers, with no actor or world writes.
 Model/voice selection, secrets, current authority and stored rollout stay with
-the host. The existing root API remains unchanged; the new entry is not yet
-available in a released version.
+the host. The existing root API remains unchanged.
+
+## Actor service composition
+
+Import `@plasius/ai-game/actors` for `createAiGameActorServices`,
+`projectAiGameActorContext` and `parseAiGameActorActivation`. The optional entry
+uses qualified `@plasius/game-runtime`0.4.0; existing root imports do not load it.
+
+The host provides its stored rollout decision, current selected actor, activation
+authority, monotonic clock, authenticated context sources and current plan
+qualification. Attach site-owned Analyst, Chat and Learning callbacks. Every
+callback receives detached character-visible context and an abort signal, and
+returns a bounded JSON proposal. The service object exposes attachment,
+detachment and `call`; it cannot apply actor commands or commit a world effect.
+
+Activations carry their original request/character/world/clock identities,
+`receivedAtMs`, trigger, input method and text. Triggers support interactive,
+periodic, event and interrupt work. Text and authorised transcripts follow the
+same semantic path. The existing work classifier is a hint for the host router;
+an unknown phrase still reaches its selected adapter. There is no keyword-based
+action dispatch or automatic clarification loop.
+
+Knowledge uses current core memory/concept/behaviour projections. The host must
+authenticate exact committed manifests before supplying pages/revisions; this
+library does not authenticate storage from a revision number. Explicit limits
+bound every context window. `detailRecallMin` filters automatic detail recall,
+and zero-recall fragments stay out of provider context while concept understanding
+persists. Other data must already be authorised actor-visible observations,
+current action offers and recent actual outcomes. No raw journals, hidden world
+facts or protected memory origins are included. Provider context is frozen; the
+private action/evidence permission snapshot is never derived from model edits.
+Control-provider identity, mode, revisions and authority/focus/task/consent fences
+stay private to the service lifetime checks, outside the cognitive context.
+Proposed results carry `controlFence` as host delivery metadata, allowing a final
+check before displaying speech or admitting work. It is not a permission proof.
+
+Analyst may propose waiting or a host-assembled typed plan. Existing core plan
+preparation checks fresh context and authenticated calibration>=0.90. The full
+250ms deadline begins at the original host receipt and includes context loading,
+provider work, validation and proposal delivery. It is not renewed after a slow
+call or focus change. High-resolution monotonic timestamps retain their original
+fractional precision. Final native admission/execution still checks current
+knowledge/actions, targets, control/consent, revocations, expiry and the durable
+transaction before effects. Repeated transport deliveries retain the original
+request/plan/control identities; the host owns durable idempotency and journals.
+Raw activations and proposals are private experience data for those scoped
+journals, never general telemetry.
+
+Chat returns an utterance proposal; Learning returns an evidence-linked
+investigation hypothesis, including possible new compositions. Neither grants
+abilities, inventory, quests, mastery or world-law changes. Evidence identifiers
+must be accessible to this character; structural validation does not prove a
+model's narrative is factually faithful. Host output policy and independent model
+qualification remain required. Confidence for behaviour/profile interpretation
+does not replace action-and-target admission confidence.
+
+The host evaluates `harmony.actor.services.enabled` through its stored control
+plane. On rollback, disable that flag and call `detachAll` to cancel active
+adapters; new requests fail closed and pending proposals are discarded. Actor
+identity, knowledge and accepted-outcome reconciliation remain with the core.
+An uncooperative invocation keeps its capacity slot until it settles. All budgets
+are explicit host policy; the library contains no production env toggle, model
+selection, credentials, retries or hidden provider calls.
+
+The package fixtures use synthetic policies and adapters. They do not qualify
+full-catalogue interpretation, live model/250ms performance, native world
+authority, complete source journals or production activity tiers. No rollout
+activation is part of this entry's release.
 
 [![npm version](https://img.shields.io/npm/v/@plasius/ai-game.svg)](https://www.npmjs.com/package/@plasius/ai-game)
 [![Build Status](https://img.shields.io/github/actions/workflow/status/Plasius-LTD/ai-game/ci.yml?branch=main&label=build&style=flat)](https://github.com/Plasius-LTD/ai-game/actions/workflows/ci.yml)

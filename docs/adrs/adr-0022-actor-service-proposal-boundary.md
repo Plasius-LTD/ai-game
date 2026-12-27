@@ -1,6 +1,8 @@
 # ADR0022: Actor services propose through the released actor boundary
 
-Status: Design accepted for Task153, before implementation.
+Status: Accepted for Task153; implementation qualification/release is tracked in
+the owning Task.
+Design was committed before implementation.
 Parent Story site2614 / Feature2606 / Epic2602. Inherit the stored
 `harmony.actor.services.enabled` flag, disabled/default-disabled/0%.
 
@@ -36,6 +38,17 @@ inside memory. Protected origins, full raw histories and hidden world facts stay
 outside Analyst, Chat and Learning prompts. Private quest-planner privileges are
 a separate host concern.
 
+Freeze the newly projected provider DTO. Capture available-action and accessible
+evidence identities privately before calling an adapter; never rederive authority
+from a prompt object the adapter can edit. Require literal boolean `true` from
+host rollout/activation decisions, not a truthy configuration string.
+Keep provider identity, control mode and generation/revision fences outside the
+cognitive DTO; retain them privately for admission and delivery checks. A current
+goal reference and known focus can be projected without revealing those controls.
+Return the captured control fences only in the host proposal envelope, not the
+provider input. Native admission and speech/learning delivery recheck them; a
+returned fence is freshness metadata, never authentication or world permission.
+
 Context limits, observation/action/history windows, service duration and concurrent
 work limits are explicit host configuration. They are qualification limits, not
 production capacity or game balancing constants. Reject malformed/oversized
@@ -69,6 +82,8 @@ there are no retries or independent background model requests.
 
 For Analyst, bind the activation to the original host receipt and monotonic clock
 identity. The complete deadline stays250ms; time spent acquiring context counts.
+Preserve fractional monotonic timestamps instead of rounding or requiring an
+integer clock; counts and configured limits remain integer-valued.
 Never renew that receipt, decision lease or deadline after a slow call, focus
 change or retry. Recheck actor revision and independent authority/focus/task/
 consent generations and rollout at delivery. Delayed results cannot become fresh

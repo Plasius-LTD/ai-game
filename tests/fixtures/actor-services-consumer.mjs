@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const cjs=process.argv[2]==='cjs',require=createRequire(import.meta.url),load=name=>cjs?require(name):import(name);
+const core=await load('@plasius/game-runtime/actors'),services=await load('@plasius/ai-game/actors'),legacy=await load('@plasius/ai-game');
+assert.equal(legacy.classifyAiGameTask('chat hello'),'npc-dialogue');
+assert.equal(services.AI_GAME_ACTOR_ANALYST_DEADLINE_MS,250);
+assert.equal(services.AI_GAME_ACTOR_MIN_ACTION_CONFIDENCE,0.9);
+const target={embodimentId:'body',contextId:'present'};
+const options={actor:{actorId:'traveller',worldId:'island',rulesVersion:'v1',continuityRef:'private-continuity',authority:{providerId:'player',kind:'player',epoch:1},embodiments:[{id:'body',kind:'physical'}],contexts:['present'],bindings:[target],initialFocus:target,queueLimit:4},policyVersion:'fixture',completionProviderId:'completion'};
+const actor=core.createPersistentActor(options),before=actor.snapshot();
+const policy={serviceTimeoutMs:1000,maxActive:1,maxRequestBytes:2048,maxReplyBytes:4096,maxContextBytes:8192,maxEvents:8,maxActions:8,maxRecentActions:8,maxMemories:8,maxBeliefs:8,maxConcepts:8,maxDimensions:8,detailRecallMin:2,maxTextChars:512};
+const ports=services.createAiGameActorServices(policy,{isEnabled:()=>true,clock:()=>({id:'monotonic',nowMs:0}),readActor:()=>actor.view(),authorizeActivation:()=>true,loadContext:()=>({observations:[],availableActions:[],recentActions:[]}),planContext:()=>null});
+let calls=0;ports.attach('analyst',async input=>{calls++;assert.equal(input.taskKind,'unknown');assert.equal(input.context.actor.actorId,'traveller');assert(!JSON.stringify(input).includes('private-continuity'));return '{"kind":"wait"}';});
+const activation=JSON.stringify({type:'actorServiceActivation',version:'1.0.0',requestId:'request',actorId:'traveller',worldId:'island',clockId:'monotonic',receivedAtMs:0,trigger:'periodic',inputMethod:'none',text:null});
+const result=await ports.call('analyst',activation);assert.equal(result.status,'proposed');assert.equal(result.proposal.kind,'wait');assert.equal(calls,1);assert.deepEqual(actor.snapshot(),before);
+assert.deepEqual(core.replayPersistentActor(options,[]),before);assert.equal(calls,1);ports.detachAll();
+console.log(JSON.stringify({format:cjs?'cjs':'esm',releasedCore:true,autonomousWait:true,noActorMutation:true,replayCalls:0,legacyRoot:true}));

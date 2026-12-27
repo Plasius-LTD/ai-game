@@ -2,6 +2,7 @@ node_modules/
 .npm-cache-packcheck/
 dist/
 coverage/
+.actor-tooling-lcov.info
 *.log
 # Private key material in cert directories (never commit)
 **/certs/**/*-key.pem
