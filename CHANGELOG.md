@@ -12,6 +12,20 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
   - (placeholder)
 
 - **Fixed**
+  - (placeholder)
+
+- **Security**
+  - (placeholder)
+
+## [0.10.0] - 2027-01-02
+
+- **Added**
+  - (placeholder)
+
+- **Changed**
+  - (placeholder)
+
+- **Fixed**
   - Reject duplicate JSON member names in actor service activation and proposal wire, including nested and escape-equivalent target identities (#154).
 
 - **Security**
@@ -600,3 +614,4 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 [0.7.0]: https://github.com/Plasius-LTD/ai-game/releases/tag/v0.7.0
 [0.8.0]: https://github.com/Plasius-LTD/ai-game/releases/tag/v0.8.0
 [0.9.0]: https://github.com/Plasius-LTD/ai-game/releases/tag/v0.9.0
+[0.10.0]: https://github.com/Plasius-LTD/ai-game/releases/tag/v0.10.0
