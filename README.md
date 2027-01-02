@@ -72,6 +72,15 @@ canonical hosted ownership or complete source-journal capture.
 
 ## Actor service composition
 
+`parseAiGameActorRecipientProposal(raw, { recipientIds, topicIds, maxReplyBytes })`
+checks an optional conversational recipient/topic reply against the host's
+current offered scope. It rejects duplicate/escaped-equivalent JSON members,
+unoffered or repeated recipients and invalid topics, rather than selecting
+the final duplicate. At most two distinct recipients retain their order;
+a valid empty list means no response. The host still owns current earshot,
+authorization, checked speech and TTS admission. This helper never calls a
+provider or dispatches a world action.
+
 Import `@plasius/ai-game/actors` for `createAiGameActorServices`,
 `projectAiGameActorContext` and `parseAiGameActorActivation`. The optional entry
 uses qualified `@plasius/game-runtime`0.4.0; existing root imports do not load it.

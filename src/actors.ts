@@ -15,6 +15,8 @@ import type {AiGameTaskKind} from "./index.js";
 import {createAiGameObservedEvent} from "./observed-events.js";
 import type {AiGameObservedEvent} from "./observed-events.js";
 import {parseActorWireObject} from "./actor-wire.js";
+export {parseAiGameActorRecipientProposal} from "./actor-wire.js";
+export type {AiGameActorRecipientOffer,AiGameActorRecipientProposal} from "./actor-wire.js";
 
 /** The action deadline is measured from the original trusted host receipt. */
 export const AI_GAME_ACTOR_ANALYST_DEADLINE_MS=250;

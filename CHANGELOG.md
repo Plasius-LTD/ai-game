@@ -6,7 +6,8 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 ## [Unreleased]
 
 - **Added**
-  - (placeholder)
+  - Reusable checked conversational recipient/topic proposal validation with
+    bounded exact host scope and duplicate-safe JSON.
 
 - **Changed**
   - (placeholder)
