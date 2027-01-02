@@ -193,6 +193,47 @@ describe("actor-safe service composition",()=>{
     const other=structuredClone(p.binding);other.plan={...other.plan,nodes:other.plan.nodes.map(n=>n.kind==="action"?{...n,action:{...n.action,actionId:"walk"}}:n)};
     f.services.attach("analyst",async()=>JSON.stringify({kind:"plan",binding:other}));expect(await f.services.call("analyst",f.packet())).toEqual({status:"unavailable",reason:"unqualified"});expect(f.actor.snapshot().actor.pending).toEqual([]);
   });
+  it("rejects duplicate raw activation members, including escape-equivalent names",async()=>{
+    const f=fixture(),adapter=vi.fn(async()=>'{"kind":"wait"}');f.services.attach("analyst",adapter);
+    const valid=f.packet({text:'I saw a string containing {"actorId":"one","actorId":"two"} and [{},{}].'});
+    expect((await f.services.call("analyst",valid)).status).toBe("proposed");expect(adapter).toHaveBeenCalledTimes(1);
+    const escaped=valid.replace('"requestId":','"request\\u0049d":');
+    expect((await f.services.call("analyst",escaped)).status).toBe("proposed");expect(adapter).toHaveBeenCalledTimes(2);
+    const rejected:unknown[]=[];
+    for(const raw of [
+      valid.replace('"actorId":"traveller"','"actorId":"someone-else","actorId":"traveller"'),
+      valid.replace('"requestId":"request"','"requestId":"request","request\\u0049d":"request"'),
+    ]){
+      rejected.push(await f.services.call("analyst",raw));
+    }
+    expect(rejected).toEqual(Array.from({length:2},()=>({status:"unavailable",reason:"invalid-request"})));
+    expect(adapter).toHaveBeenCalledTimes(2);
+  });
+  it("rejects duplicate proposal members before host target qualification and retains valid escaped keys",async()=>{
+    const f=fixture(),p=planFixture(f),before=f.actor.snapshot();
+    const valid=JSON.stringify({kind:"plan",binding:p.binding});
+    const escaped=valid.replace('"targetRef":','"target\\u0052ef":');
+    expect(JSON.parse(escaped)).toEqual(JSON.parse(valid));
+    f.services.attach("analyst",async()=>escaped);
+    const positive=await f.services.call("analyst",f.packet());expect(positive.status).toBe("proposed");
+    if(positive.status!=="proposed"||positive.proposal.kind!=="plan")throw Error("expected valid typed binding");
+    expect(positive.proposal.binding.commands[0]!.targetRef).toBe("known-arch");
+    f.host.planContext.mockClear();
+    const rejected:unknown[]=[];
+    for(const raw of [
+      valid.replace('"kind":"plan"','"kind":"wait","kind":"plan"'),
+      valid.replace('"targetRef":"known-arch"','"targetRef":"hidden-cave","targetRef":"known-arch"'),
+      valid.replace('"targetRef":"known-arch"','"targetRef":"known-arch","target\\u0052ef":"known-arch"'),
+      valid.replace('"embodimentId":"body"','"embodimentId":"signal","embodimentId":"body"'),
+      valid.replace('"requestDigest":"request-digest"','"requestDigest":"foreign-digest","requestDigest":"request-digest"'),
+    ]){
+      expect(JSON.parse(raw)).toEqual(JSON.parse(valid));
+      f.services.attach("analyst",async()=>raw);
+      rejected.push(await f.services.call("analyst",f.packet()));
+    }
+    expect(rejected).toEqual(Array.from({length:5},()=>({status:"unavailable",reason:"invalid-output"})));
+    expect(f.host.planContext).not.toHaveBeenCalled();expect(f.actor.snapshot()).toEqual(before);
+  });
   it("rejects renewed receipt times, foreign requests and unavailable actions without dispatch",async()=>{
     const f=fixture(),p=planFixture(f),before=f.actor.snapshot();
     for(const change of [(b:ActorPlanBinding)=>{b.lease={...b.lease,hostReceivedAtMs:1,expiresAtMs:251};},(b:ActorPlanBinding)=>{b.plan={...b.plan,requestId:"other"};b.lease={...b.lease,requestId:"other"};}]){

@@ -472,3 +472,10 @@ GitHub-hosted Node.js 24 with pinned npm 11.6.2, uses the protected `production`
 short-lived npm OIDC with provenance, and has no long-lived npm write-token
 fallback. Rollback disables CD; it never rewrites published package history.
 <!-- END PLASIUS RELEASE INTEGRITY -->
+
+Actor service activations and raw proposals must use unambiguous JSON: repeated
+member names within any object, including equivalent escaped names in a nested
+binding, are rejected before host qualification. Valid JSON object members in
+separate scopes remain valid. The byte limits, original 250 ms deadline,
+calibrated confidence threshold, and proposal-only/native admission boundary
+are unchanged. See [ADR0025](docs/adrs/adr-0025-unambiguous-actor-json-wire.md).
