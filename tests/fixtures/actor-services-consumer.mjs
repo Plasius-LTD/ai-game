@@ -42,4 +42,9 @@ deadlinePorts.attach('analyst',async()=>{providerCalls++;receiptClock=249;return
 assert.deepEqual(await deadlinePorts.call('analyst',activation),{status:'unavailable',reason:'deadline'});assert.equal(loads,0);assert.equal(providerCalls,0);
 receiptClock=0;authorityEnd=225;
 assert.equal((await deadlinePorts.call('analyst',activation)).status,'proposed');assert.equal(loads,1);assert.equal(providerCalls,1);deadlinePorts.detachAll();assert.deepEqual(actor.snapshot(),before);
-console.log(JSON.stringify({format:cjs?'cjs':'esm',releasedCore:true,autonomousWait:true,noActorMutation:true,replayCalls:0,legacyRoot:true,sourcedSystemBehaviour:true,unambiguousWire:true,remainingReceiptBudget:true}));
+const recipientOffer={recipientIds:['traveller','owner'],topicIds:['identity','trade'],maxReplyBytes:180};
+assert.deepEqual(services.parseAiGameActorRecipientProposal('{"respondents":["owner"],"topic":"trade"}',recipientOffer),{respondents:['owner'],topic:'trade'});
+assert.deepEqual(services.parseAiGameActorRecipientProposal('{"respondents":[],"topic":"identity"}',recipientOffer),{respondents:[],topic:'identity'});
+assert.equal(services.parseAiGameActorRecipientProposal(String.raw`{"respondents":["traveller"],"respond\u0065nts":["owner"],"topic":"trade"}`,recipientOffer),null);
+assert.equal(services.parseAiGameActorRecipientProposal('{"respondents":["unknown"],"topic":"identity"}',recipientOffer),null);
+console.log(JSON.stringify({format:cjs?'cjs':'esm',releasedCore:true,autonomousWait:true,noActorMutation:true,replayCalls:0,legacyRoot:true,sourcedSystemBehaviour:true,unambiguousWire:true,remainingReceiptBudget:true,checkedRecipients:true}));

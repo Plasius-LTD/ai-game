@@ -29,3 +29,43 @@ export function parseActorWireObject(raw:unknown,maxBytes:number):Record<string,
   }
   return parsed as Record<string,unknown>;
 }
+
+/** Current host-offered scope; no provider or wire response may add to it. */
+export interface AiGameActorRecipientOffer {
+  readonly recipientIds:readonly string[];
+  readonly topicIds:readonly string[];
+  readonly maxReplyBytes:number;
+}
+export interface AiGameActorRecipientProposal {
+  readonly respondents:readonly string[];
+  readonly topic:string;
+}
+function offeredIds(input:readonly string[],maximum:number):Set<string>|null {
+  if(!Array.isArray(input)||input.length>maximum)return null;
+  const result=new Set<string>();
+  for(const value of input){
+    if(typeof value!=="string"||!value||value.length>256||value.trim()!==value||result.has(value))return null;
+    result.add(value);
+  }
+  return result;
+}
+/** Parse one checked conversational proposal without resolving ambiguous wire
+ * members or expanding the supplied host earshot/topic scope. An empty valid
+ * selection is explicitly no recipient, not permission to choose a default.
+ * The host still authenticates the current scope and final TTS/admission.
+ */
+export function parseAiGameActorRecipientProposal(raw:unknown,offer:AiGameActorRecipientOffer):AiGameActorRecipientProposal|null {
+  if(!offer||typeof offer!=="object"||!Number.isSafeInteger(offer.maxReplyBytes)||offer.maxReplyBytes<1||offer.maxReplyBytes>4096)return null;
+  const recipients=offeredIds(offer.recipientIds,128),topics=offeredIds(offer.topicIds,32);
+  if(!recipients||!topics?.size)return null;
+  try{
+    const parsed=parseActorWireObject(raw,offer.maxReplyBytes);
+    if(Object.keys(parsed).length!==2||typeof parsed.topic!=="string"||!topics.has(parsed.topic)||!Array.isArray(parsed.respondents)||parsed.respondents.length>2)return null;
+    const selected:string[]=[];
+    for(const respondent of parsed.respondents){
+      if(typeof respondent!=="string"||!recipients.has(respondent)||selected.includes(respondent))return null;
+      selected.push(respondent);
+    }
+    return Object.freeze({respondents:Object.freeze(selected),topic:parsed.topic});
+  }catch{return null;}
+}
