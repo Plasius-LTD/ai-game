@@ -26,3 +26,5 @@
 
 - [ADR0023: Sourced System behaviour context](adr-0023-sourced-system-behaviour-context.md)
 - [ADR0024: Independent actor activity budgets](adr-0024-actor-activity-budgets.md)
+
+- [ADR0025: Unambiguous actor service JSON wire](adr-0025-unambiguous-actor-json-wire.md)

@@ -14,6 +14,7 @@ import {classifyAiGameTask} from "./index.js";
 import type {AiGameTaskKind} from "./index.js";
 import {createAiGameObservedEvent} from "./observed-events.js";
 import type {AiGameObservedEvent} from "./observed-events.js";
+import {parseActorWireObject} from "./actor-wire.js";
 
 /** The action deadline is measured from the original trusted host receipt. */
 export const AI_GAME_ACTOR_ANALYST_DEADLINE_MS=250;
@@ -88,10 +89,7 @@ function policy(raw:AiGameActorServicePolicy):AiGameActorServicePolicy {
   return {...raw};
 }
 /** Wire-only parsing avoids invoking getters, proxies or serialization hooks. */
-function wire(raw:unknown,maxBytes:number):Record<string,unknown> {
-  if(typeof raw!=="string"||byteLength(raw)>maxBytes)throw new TypeError();
-  const parsed:unknown=JSON.parse(raw);if(!object(parsed))throw new TypeError();return parsed;
-}
+const wire=parseActorWireObject;
 /** Parse one bounded activation; source authentication remains a trusted host check. */
 export function parseAiGameActorActivation(raw:unknown,limits:AiGameActorServicePolicy):AiGameActorActivation {
   try {

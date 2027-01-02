@@ -12,7 +12,7 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
   - (placeholder)
 
 - **Fixed**
-  - (placeholder)
+  - Reject duplicate JSON member names in actor service activation and proposal wire, including nested and escape-equivalent target identities (#154).
 
 - **Security**
   - (placeholder)
