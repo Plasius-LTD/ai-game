@@ -6,6 +6,20 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 ## [Unreleased]
 
 - **Added**
+  - (placeholder)
+
+- **Changed**
+  - (placeholder)
+
+- **Fixed**
+  - (placeholder)
+
+- **Security**
+  - (placeholder)
+
+## [0.11.0] - 2027-01-02
+
+- **Added**
   - Reusable checked conversational recipient/topic proposal validation with
     bounded exact host scope and duplicate-safe JSON.
 
@@ -617,3 +631,4 @@ The format is based on **[Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 [0.8.0]: https://github.com/Plasius-LTD/ai-game/releases/tag/v0.8.0
 [0.9.0]: https://github.com/Plasius-LTD/ai-game/releases/tag/v0.9.0
 [0.10.0]: https://github.com/Plasius-LTD/ai-game/releases/tag/v0.10.0
+[0.11.0]: https://github.com/Plasius-LTD/ai-game/releases/tag/v0.11.0
