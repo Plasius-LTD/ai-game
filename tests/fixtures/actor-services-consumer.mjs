@@ -36,4 +36,10 @@ const planResult=await targetPorts.call('analyst',activation);assert.equal(planR
 targetPorts.attach('analyst',async()=>validPlan.replace('"targetRef":"known-arch"',String.raw`"targetRef":"foreign","target\u0052ef":"known-arch"`));
 assert.deepEqual(await targetPorts.call('analyst',activation),{status:'unavailable',reason:'invalid-output'});assert.equal(qualifications,1);targetPorts.detachAll();assert.deepEqual(actor.snapshot(),before);
 assert.deepEqual(core.replayPersistentActor(options,[]),before);assert.equal(calls,2);ports.detachAll();
-console.log(JSON.stringify({format:cjs?'cjs':'esm',releasedCore:true,autonomousWait:true,noActorMutation:true,replayCalls:0,legacyRoot:true,sourcedSystemBehaviour:true,unambiguousWire:true}));
+let receiptClock=0,authorityEnd=250,loads=0,providerCalls=0;
+const deadlinePorts=services.createAiGameActorServices(policy,{isEnabled:()=>true,clock:()=>({id:'monotonic',nowMs:receiptClock}),readActor:()=>actor.view(),authorizeActivation:()=>{receiptClock=authorityEnd;return true;},loadContext:()=>{loads++;return {observations:[],availableActions:[],recentActions:[]};},planContext:()=>null});
+deadlinePorts.attach('analyst',async()=>{providerCalls++;receiptClock=249;return '{"kind":"wait"}';});
+assert.deepEqual(await deadlinePorts.call('analyst',activation),{status:'unavailable',reason:'deadline'});assert.equal(loads,0);assert.equal(providerCalls,0);
+receiptClock=0;authorityEnd=225;
+assert.equal((await deadlinePorts.call('analyst',activation)).status,'proposed');assert.equal(loads,1);assert.equal(providerCalls,1);deadlinePorts.detachAll();assert.deepEqual(actor.snapshot(),before);
+console.log(JSON.stringify({format:cjs?'cjs':'esm',releasedCore:true,autonomousWait:true,noActorMutation:true,replayCalls:0,legacyRoot:true,sourcedSystemBehaviour:true,unambiguousWire:true,remainingReceiptBudget:true}));

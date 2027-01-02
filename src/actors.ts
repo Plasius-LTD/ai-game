@@ -180,14 +180,17 @@ export function createAiGameActorServices(rawPolicy:AiGameActorServicePolicy,hos
         const controlFence=Object.freeze({actorId:actor.actorId,worldId:actor.worldId,revision:actor.revision,authorityEpoch:actor.authorityEpoch,focusEpoch:actor.focusEpoch,taskGeneration:actor.taskGeneration,consentEpoch:actor.consentEpoch});
         if(actor.actorId!==activation.actorId||actor.worldId!==activation.worldId||host.authorizeActivation(activation,actor)!==true)return unavailable("unauthorised");
         const deadline=activation.receivedAtMs+AI_GAME_ACTOR_ANALYST_DEADLINE_MS;
-        if(purpose==="analyst"&&start.nowMs>=deadline)return unavailable("deadline");
+        // Authorization and actor reads are part of the original receipt budget.
+        const admittedAt=purpose==="analyst"?host.clock():start;
+        if(admittedAt.id!==activation.clockId||!timestamp(admittedAt.nowMs)||admittedAt.nowMs<start.nowMs)return unavailable("invalid-request");
+        if(purpose==="analyst"&&admittedAt.nowMs>=deadline)return unavailable("deadline");
         const controller=new AbortController();let elapsed=false;
         const cancel=()=>controller.abort();signal?.addEventListener("abort",cancel,{once:true});if(signal?.aborted)controller.abort();
-        const timer=purpose==="analyst"?setTimeout(()=>{elapsed=true;controller.abort();},deadline-start.nowMs):undefined;
+        const timer=purpose==="analyst"?setTimeout(()=>{elapsed=true;controller.abort();},deadline-admittedAt.nowMs):undefined;
         let systemBehaviourFence:AiGameSystemBehaviourFence|undefined;
         const clockValidity=():Failure|null=>{
           const now=host.clock();
-          if(now.id!==activation.clockId||!timestamp(now.nowMs)||now.nowMs<start.nowMs)return "invalid-request";
+          if(now.id!==activation.clockId||!timestamp(now.nowMs)||now.nowMs<admittedAt.nowMs)return "invalid-request";
           return purpose==="analyst"&&(elapsed||now.nowMs>=deadline)?"deadline":null;
         };
         const validity=():Failure|null=>{
@@ -198,6 +201,7 @@ export function createAiGameActorServices(rawPolicy:AiGameActorServicePolicy,hos
         };
         try{
           const result=await ports.call(purpose,async(adapter,portSignal):Promise<AiGameActorServiceResult>=>{
+            if(purpose==="analyst"){const ready=validity();if(ready)return unavailable(ready);}
             const source=await host.loadContext(actor,portSignal);if(portSignal.aborted)return unavailable("cancelled");
             let context:AiGameActorServiceContext;try{const projected=projectContext(actor,source,limits);context=projected.context;systemBehaviourFence=projected.systemBehaviourFence;}catch{return unavailable("invalid-context");}
             const permissions={actions:new Set(context.availableActions.map(a=>a.id)),evidence:knownEvidence(context)};freezeContext(context);
