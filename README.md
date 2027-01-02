@@ -109,7 +109,7 @@ preparation checks fresh context and authenticated calibration>=0.90. The host
 receives the actual immutable parsed binding in `planContext(activation, binding,
 signal)` and qualifies that exact action/target and digest; a mutable latest-result
 cache is not an authority source. The full
-250ms deadline begins at the original host receipt and includes context loading,
+250ms deadline begins at the original host receipt and includes synchronous authority checks, context loading,
 provider work, validation and proposal delivery. It is not renewed after a slow
 call or focus change. High-resolution monotonic timestamps retain their original
 fractional precision. Final native admission/execution still checks current

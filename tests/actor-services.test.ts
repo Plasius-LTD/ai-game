@@ -263,6 +263,45 @@ describe("actor-safe service composition",()=>{
     f.services.attach("chat",async input=>{try{(input.context.observations as unknown as {eventId:string}[]).push({eventId:"fabricated-evidence"});}catch{/* Rejection must also use the original evidence snapshot. */}return JSON.stringify({kind:"utterance",text:"An unsupported claim",evidenceIds:["fabricated-evidence"]});});
     expect(await f.services.call("chat",f.packet())).toEqual({status:"unavailable",reason:"invalid-output"});expect(f.actor.snapshot().actor.pending).toEqual([]);
   });
+  it("does not load context or call a model when synchronous authorization exhausts the original deadline",async()=>{
+    const f=fixture(),provider=vi.fn(async()=>'{"kind":"wait"}');f.services.attach("analyst",provider);
+    const authorize=vi.fn(()=>{f.setNow(250);return true;});f.host.authorizeActivation=authorize;
+    expect(await f.services.call("analyst",f.packet())).toEqual({status:"unavailable",reason:"deadline"});
+    expect(authorize).toHaveBeenCalledOnce();expect(f.host.loadContext).not.toHaveBeenCalled();expect(provider).not.toHaveBeenCalled();
+    f.setNow(0);f.host.authorizeActivation=()=>{f.setNow(251);return false;};
+    expect(await f.services.call("analyst",f.packet())).toEqual({status:"unavailable",reason:"unauthorised"});
+    expect(f.host.loadContext).not.toHaveBeenCalled();
+  });
+  it("arms the original remaining deadline after synchronous authority checks rather than restarting a full timer",async()=>{
+    vi.useFakeTimers();const f=fixture(),provider=vi.fn(async()=>'{"kind":"wait"}');let finish!:()=>void;
+    f.host.authorizeActivation=()=>{f.setNow(225);return true;};
+    f.host.loadContext.mockImplementation(()=>new Promise(resolve=>{finish=()=>resolve(f.context);}));
+    f.services.attach("analyst",provider);
+    const settled=vi.fn();const pending=f.services.call("analyst",f.packet()).then(settled);
+    await vi.advanceTimersByTimeAsync(24);expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    try{expect(settled).toHaveBeenCalledWith({status:"unavailable",reason:"deadline"});}
+    finally{finish();await vi.runAllTimersAsync();await pending;}
+    expect(provider).not.toHaveBeenCalled();
+  });
+  it.each([{id:"foreign",nowMs:225},{id:"monotonic",nowMs:NaN},{id:"monotonic",nowMs:99}])("fails closed if the post-authorisation clock changes or reverses (%j)",async clock=>{
+    const f=fixture(),provider=vi.fn(async()=>'{"kind":"wait"}');f.setNow(100);
+    f.host.authorizeActivation=()=>{f.host.clock=()=>clock;return true;};f.services.attach("analyst",provider);
+    expect(await f.services.call("analyst",f.packet())).toEqual({status:"unavailable",reason:"invalid-request"});
+    expect(f.host.loadContext).not.toHaveBeenCalled();expect(provider).not.toHaveBeenCalled();
+  });
+  it("rechecks the host fence before context, including time spent checking it",async()=>{
+    const f=fixture(),provider=vi.fn(async()=>'{"kind":"wait"}');f.services.attach("analyst",provider);
+    let reads=0;f.host.readActor=()=>{if(++reads===2)f.setNow(250);return f.actor.view();};
+    expect(await f.services.call("analyst",f.packet())).toEqual({status:"unavailable",reason:"deadline"});
+    expect(f.host.loadContext).not.toHaveBeenCalled();expect(provider).not.toHaveBeenCalled();
+  });
+  it("preserves an on-time authorised proposal with no extended deadline",async()=>{
+    const f=fixture(),provider=vi.fn(async()=>{f.setNow(249);return '{"kind":"wait"}';});
+    f.host.authorizeActivation=()=>{f.setNow(225);return true;};f.services.attach("analyst",provider);
+    expect(await f.services.call("analyst",f.packet())).toMatchObject({status:"proposed",proposal:{kind:"wait"}});
+    expect(f.host.loadContext).toHaveBeenCalledOnce();expect(provider).toHaveBeenCalledOnce();
+  });
   it("includes slow context acquisition within the original250ms Analyst deadline",async()=>{
     vi.useFakeTimers();const f=fixture(),provider=vi.fn(async()=>'{"kind":"wait"}');let finish!:()=>void;
     f.host.loadContext.mockImplementation(()=>new Promise(resolve=>{finish=()=>resolve(f.context);}));f.services.attach("analyst",provider);
